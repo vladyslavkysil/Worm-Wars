@@ -38,6 +38,8 @@ Frame = list[list[str]]
 
 def read_key() -> str:
     char = msvcrt.getwch()
+    if char == "\x03":
+        raise KeyboardInterrupt
     if char in ("\x00", "\xe0"):
         code = msvcrt.getwch()
         if code == "K":
@@ -166,6 +168,12 @@ class ConsoleRenderer:
         else:
             lines.append("M - головне меню | Q - вихід")
         self._write(lines)
+
+    def draw_interrupted(self) -> None:
+        print("\nГру перервано.")
+
+    def reset(self) -> None:
+        print(RESET, end="", flush=True)
 
     def __repr__(self) -> str:
         return f"ConsoleRenderer(frame_delay={self.frame_delay})"

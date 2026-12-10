@@ -146,8 +146,13 @@ class ConsoleApp:
             error = f"[ПОМИЛКА] Каталог рівнів недоступний: {problem}"
 
         state: State | None = MenuState(error)
-        while state is not None:
-            state = state.run(self)
+        try:
+            while state is not None:
+                state = state.run(self)
+        except (KeyboardInterrupt, EOFError):
+            self.renderer.draw_interrupted()
+        finally:
+            self.renderer.reset()
 
 
 def main() -> None:
