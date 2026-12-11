@@ -1,4 +1,5 @@
 from collections.abc import Iterable, Iterator
+from typing import overload
 
 from game.tiles import Tile, tile_from_char
 
@@ -29,6 +30,32 @@ class Field:
 
     def to_rows(self) -> list[str]:
         return ["".join(tile.char for tile in row) for row in self._tiles]
+
+    def __len__(self) -> int:
+        return self.width * self.height
+
+    def __iter__(self) -> Iterator[tuple[int, int]]:
+        for y in range(self.height):
+            for x in range(self.width):
+                yield x, y
+
+    def __contains__(self, item: object) -> bool:
+        if not isinstance(item, tuple) or len(item) != 2:
+            return False
+        x, y = item
+        return isinstance(x, int) and isinstance(y, int) and self.in_bounds(x, y)
+
+    @overload
+    def __getitem__(self, key: tuple[int, int]) -> Tile: ...
+
+    @overload
+    def __getitem__(self, key: slice) -> list[list[Tile]]: ...
+
+    def __getitem__(self, key: tuple[int, int] | slice) -> Tile | list[list[Tile]]:
+        if isinstance(key, slice):
+            return [list(row) for row in self._tiles[key]]
+        x, y = key
+        return self.tile_at(x, y)
 
     def in_bounds(self, x: int, y: int) -> bool:
         return 0 <= x < self.width and 0 <= y < self.height
@@ -62,11 +89,12 @@ class Field:
 
     def explode(self, cx: int, cy: int, radius: int = 1) -> int:
         destroyed = 0
-        for y in range(cy - radius, cy + radius + 1):
+        top = max(cy - radius, 0)
+        for y, row in enumerate(self[top : cy + radius + 1], start=top):
             for x in range(cx - radius, cx + radius + 1):
                 if not self.in_bounds(x, y):
                     continue
-                old = self._tiles[y][x]
+                old = row[x]
                 new = old.on_explosion()
                 if new != old:
                     self._tiles[y][x] = new
