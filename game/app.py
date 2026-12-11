@@ -1,9 +1,20 @@
+from collections.abc import Callable
+
 from game import storage
 from game.console import ConsoleRenderer, KEY_COMMANDS, read_key, read_number
 from game.engine import Game
 from game.exceptions import GameException, InvalidMoveError
 from game.levels import load_catalog, load_catalog_level, load_level, make_random_level
 from game.paths import TEST_LEVEL_FILE
+
+Handler = Callable[["ConsoleApp"], str]
+
+
+def make_move_handler(game: Game, dx: int) -> Handler:
+    def handler(app: "ConsoleApp") -> str:
+        return app.renderer.describe_move(game.move(dx))
+
+    return handler
 
 
 class State:
@@ -47,10 +58,17 @@ class PlayState(State):
     def __init__(self, game: Game, status: str = "") -> None:
         self.game = game
         self.status = status
+        self.handlers: dict[str, Handler] = {
+            "LEFT": make_move_handler(game, -1),
+            "RIGHT": make_move_handler(game, 1),
+            "FIRE": self.fire,
+            "SAVE": self.save,
+            "QUIT": self.quit,
+        }
 
     def run(self, app: "ConsoleApp") -> State | None:
         app.renderer.draw_game(self.game, self.status)
-        command = KEY_COMMANDS.get(read_key())
+        command = KEY_COMMANDS.get(read_key(), "")
         if command == "PAUSE":
             return PauseState(self.game)
 
@@ -66,23 +84,11 @@ class PlayState(State):
             return GameOverState(self.game)
         return self
 
-    def handle(self, app: "ConsoleApp", command: str | None) -> str:
-        if command == "LEFT":
-            return app.renderer.describe_move(self.game.move(-1))
-        if command == "RIGHT":
-            return app.renderer.describe_move(self.game.move(1))
-        if command == "FIRE":
-            return self.fire(app)
-        if command == "SAVE":
-            try:
-                storage.save_game(self.game)
-            except OSError as problem:
-                return f"[ПОМИЛКА] Не вдалося зберегти гру: {problem}"
-            return "[ЗБЕРЕЖЕНО] Гру записано у savegame.json"
-        if command == "QUIT":
-            self.game.surrender()
-            return ""
-        return "[ПОМИЛКА] Невідома клавіша."
+    def handle(self, app: "ConsoleApp", command: str) -> str:
+        handler = self.handlers.get(command)
+        if handler is None:
+            return "[ПОМИЛКА] Невідома клавіша."
+        return handler(app)
 
     def fire(self, app: "ConsoleApp") -> str:
         print(f"Постріл! Сила від {Game.POWER_MIN} до {Game.POWER_MAX}.")
@@ -92,6 +98,17 @@ class PlayState(State):
         shot = self.game.fire(angle, power)
         app.renderer.animate_shot(frame, shot)
         return app.renderer.describe_shot(shot)
+
+    def save(self, app: "ConsoleApp") -> str:
+        try:
+            storage.save_game(self.game)
+        except OSError as problem:
+            return f"[ПОМИЛКА] Не вдалося зберегти гру: {problem}"
+        return "[ЗБЕРЕЖЕНО] Гру записано у savegame.json"
+
+    def quit(self, app: "ConsoleApp") -> str:
+        self.game.surrender()
+        return ""
 
 
 class PauseState(State):
