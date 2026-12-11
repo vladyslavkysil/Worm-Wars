@@ -47,6 +47,13 @@ def test_neighbors_are_only_passable_cells() -> None:
     assert sorted(field.get_neighbors(2, 1)) == [(1, 1), (2, 0), (3, 1)]
 
 
+def test_neighbors_generator_gives_one_cell_at_a_time() -> None:
+    field = make_field()
+    neighbors = field.get_neighbors(2, 1)
+    assert next(neighbors) == (3, 1)
+    assert next(neighbors) == (1, 1)
+
+
 def test_drop_falls_until_ground() -> None:
     field = make_field()
     assert field.drop(0, 0) == 2

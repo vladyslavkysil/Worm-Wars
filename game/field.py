@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 
 from game.tiles import Tile, tile_from_char
 
@@ -49,8 +49,10 @@ class Field:
     def stops_shot(self, x: int, y: int) -> bool:
         return self.in_bounds(x, y) and self._tiles[y][x].stops_shot()
 
-    def get_neighbors(self, x: int, y: int) -> list[tuple[int, int]]:
-        return [(x + dx, y + dy) for dx, dy in NEIGHBORS if self.is_passable(x + dx, y + dy)]
+    def get_neighbors(self, x: int, y: int) -> Iterator[tuple[int, int]]:
+        for dx, dy in NEIGHBORS:
+            if self.is_passable(x + dx, y + dy):
+                yield x + dx, y + dy
 
     def drop(self, x: int, y: int, blocked: Iterable[tuple[int, int]] = ()) -> int:
         occupied = set(blocked)
