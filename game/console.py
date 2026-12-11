@@ -6,7 +6,7 @@ import time
 from game.engine import Game, MoveResult, ShotResult
 from game.storage import Record
 
-TITLE = "=== Worms 2D: Console Artillery (v3.0) ==="
+TITLE = "=== Worms 2D: Console Artillery (v4.0) ==="
 
 HOME = "\x1b[H"
 CLEAR_LINE = "\x1b[K"
