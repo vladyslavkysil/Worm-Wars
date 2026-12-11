@@ -1,3 +1,6 @@
+import math
+
+
 class Entity:
     symbol: str = "?"
 
@@ -38,6 +41,14 @@ class Worm(Entity):
         self.symbol = str(pid)
 
     @property
+    def hp(self) -> int:
+        return self.__hp
+
+    @hp.setter
+    def hp(self, value: int) -> None:
+        self.__hp = min(max(value, 0), self.MAX_HP)
+
+    @property
     def name(self) -> str:
         return f"Гравець {self.pid}"
 
@@ -45,7 +56,7 @@ class Worm(Entity):
         return self.hp > 0
 
     def take_damage(self, amount: int) -> int:
-        lost = min(max(amount, 0), max(self.hp, 0))
+        lost = min(max(amount, 0), self.hp)
         self.hp -= lost
         return lost
 
@@ -65,6 +76,11 @@ class Projectile(Entity):
         self.fy = y
         self.vx = vx
         self.vy = vy
+
+    @staticmethod
+    def velocity(angle_deg: float, power: float, direction: int) -> tuple[float, float]:
+        rad = math.radians(angle_deg)
+        return direction * power * math.cos(rad), -power * math.sin(rad)
 
     def step(self, gravity: float, wind: float) -> tuple[int, int]:
         self.fx += self.vx

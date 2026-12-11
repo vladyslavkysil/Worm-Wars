@@ -17,6 +17,11 @@ class Record(NamedTuple):
     level_name: str
     hp_left: int
 
+    def __lt__(self, other: tuple[str | int, ...], /) -> bool:
+        if not isinstance(other, Record):
+            return NotImplemented
+        return (self.turns, -self.hp_left) < (other.turns, -other.hp_left)
+
     def __str__(self) -> str:
         return f"{self.winner} - {self.turns} ходів, {self.hp_left} HP ({self.level_name}, {self.date})"
 
@@ -79,5 +84,4 @@ def load_records(path: str | Path = SCORES_FILE) -> list[Record]:
 
 def top_records(limit: int = 5, path: str | Path = SCORES_FILE) -> list[Record]:
     wins = [record for record in load_records(path) if record.winner != DRAW]
-    wins.sort(key=lambda record: (record.turns, -record.hp_left))
-    return wins[:limit]
+    return sorted(wins)[:limit]

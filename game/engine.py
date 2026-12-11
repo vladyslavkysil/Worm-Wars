@@ -140,8 +140,8 @@ class Game:
 
         worm = self.active_worm
         direction = 1 if worm.pid == 1 else -1
-        rad = math.radians(angle_deg)
-        shell = Projectile(worm.x, worm.y - 1, direction * power * math.cos(rad), -power * math.sin(rad))
+        vx, vy = Projectile.velocity(angle_deg, power, direction)
+        shell = Projectile(worm.x, worm.y - 1, vx, vy)
         result = ShotResult(worm.pid)
         wind = self.wind
 

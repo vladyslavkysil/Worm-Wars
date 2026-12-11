@@ -49,3 +49,19 @@ def test_projectile_does_not_block_anything() -> None:
     assert not shot.blocks_move()
     assert not shot.stops_shot()
     assert Worm(1, 0, 0).blocks_move()
+
+
+def test_hp_setter_keeps_value_in_range() -> None:
+    worm = Worm(1, 0, 0)
+    worm.hp = -5
+    assert worm.hp == 0
+    worm.hp = 500
+    assert worm.hp == Worm.MAX_HP
+    assert Worm(2, 0, 0, hp=500).hp == Worm.MAX_HP
+
+
+def test_velocity_is_static_method() -> None:
+    assert Projectile.velocity(0, 2, 1) == (2, 0)
+    vx, vy = Projectile.velocity(90, 3, -1)
+    assert abs(vx) < 1e-9
+    assert vy == -3

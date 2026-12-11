@@ -90,3 +90,13 @@ def test_no_record_after_surrender() -> None:
     game = make_game()
     game.surrender()
     assert record_from_game(game) is None
+
+
+def test_records_sorted_by_turns_then_hp() -> None:
+    fast_weak = Record("2026-12-01 10:00", "Гравець 1", 4, "Тест", 20)
+    fast_strong = Record("2026-12-01 10:05", "Гравець 2", 4, "Тест", 80)
+    slow = Record("2026-12-01 10:10", "Гравець 1", 9, "Тест", 100)
+    assert fast_strong < fast_weak
+    assert fast_weak < slow
+    assert not slow < fast_strong
+    assert sorted([slow, fast_weak, fast_strong]) == [fast_strong, fast_weak, slow]
