@@ -2,6 +2,7 @@ import math
 from dataclasses import dataclass, field as dataclass_field
 from typing import Any
 
+from game.decorators import requires_running
 from game.entities import Projectile, Worm
 from game.exceptions import InvalidMoveError, SaveFormatError
 from game.field import Field
@@ -106,8 +107,8 @@ class Game:
         other = self.worm_at(x, y)
         return other is None or other is ignore
 
+    @requires_running
     def move(self, dx: int) -> MoveResult:
-        self._ensure_running()
         if dx not in (-1, 1):
             raise InvalidMoveError("Рухатися можна лише на одну клітинку вліво або вправо")
 
@@ -130,8 +131,8 @@ class Game:
         self._end_turn()
         return MoveResult(worm.pid, start, worm.position, climbed)
 
+    @requires_running
     def fire(self, angle_deg: float, power: float) -> ShotResult:
-        self._ensure_running()
         if not (math.isfinite(angle_deg) and math.isfinite(power)):
             raise InvalidMoveError("Кут і сила мають бути числами")
         if not self.POWER_MIN <= power <= self.POWER_MAX:
@@ -160,8 +161,8 @@ class Game:
         self._end_turn()
         return result
 
+    @requires_running
     def surrender(self) -> Worm:
-        self._ensure_running()
         self.surrendered = self.active_pid
         return self.active_worm
 
@@ -180,10 +181,6 @@ class Game:
 
     def _cells_of_others(self, worm: Worm) -> list[tuple[int, int]]:
         return [cell for other in self.worms.values() if other is not worm for cell in other.cells()]
-
-    def _ensure_running(self) -> None:
-        if self.is_over:
-            raise InvalidMoveError("Гру вже завершено")
 
     def _end_turn(self) -> None:
         if not self.is_over:
