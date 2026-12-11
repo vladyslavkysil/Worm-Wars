@@ -67,8 +67,11 @@ def parse_level(text: str, default_name: str = "Без назви") -> Level:
 
 def load_level(path: str | Path) -> Level:
     path = Path(path)
-    with open(path, "r", encoding="utf-8") as file:
-        text = file.read()
+    try:
+        with open(path, "r", encoding="utf-8-sig") as file:
+            text = file.read()
+    except UnicodeDecodeError as error:
+        raise LevelFormatError(f"Файл {path.name} не в кодуванні UTF-8") from error
     return parse_level(text, default_name=path.stem)
 
 
@@ -135,18 +138,22 @@ def make_random_level(
 
 
 def load_catalog(path: str | Path = CATALOG_FILE) -> list[dict[str, str]]:
-    with open(path, "r", encoding="utf-8") as file:
-        try:
+    try:
+        with open(path, "r", encoding="utf-8-sig") as file:
             data = json.load(file)
-        except json.JSONDecodeError as error:
-            raise LevelFormatError(f"Каталог рівнів пошкоджений: {error}") from error
+    except UnicodeDecodeError as error:
+        raise LevelFormatError("Каталог рівнів не в кодуванні UTF-8") from error
+    except json.JSONDecodeError as error:
+        raise LevelFormatError(f"Каталог рівнів пошкоджений: {error}") from error
 
     levels = data.get("levels") if isinstance(data, dict) else None
     if not isinstance(levels, list):
         raise LevelFormatError("У каталозі немає списку levels")
     for item in levels:
-        if not isinstance(item, dict) or "file" not in item or "title" not in item:
-            raise LevelFormatError("Кожен рівень у каталозі має містити file і title")
+        if not isinstance(item, dict):
+            raise LevelFormatError("Кожен рівень у каталозі має бути JSON-об'єктом")
+        if not isinstance(item.get("file"), str) or not isinstance(item.get("title"), str):
+            raise LevelFormatError("Кожен рівень у каталозі має містити рядки file і title")
     return levels
 
 

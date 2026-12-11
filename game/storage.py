@@ -32,11 +32,13 @@ def save_game(game: Game, path: str | Path = SAVE_FILE) -> Path:
 
 
 def load_game(path: str | Path = SAVE_FILE) -> Game:
-    with open(path, "r", encoding="utf-8") as file:
-        try:
+    try:
+        with open(path, "r", encoding="utf-8-sig") as file:
             data = json.load(file)
-        except json.JSONDecodeError as error:
-            raise SaveFormatError(f"Файл збереження пошкоджений: {error}") from error
+    except UnicodeDecodeError as error:
+        raise SaveFormatError("Файл збереження не в кодуванні UTF-8") from error
+    except json.JSONDecodeError as error:
+        raise SaveFormatError(f"Файл збереження пошкоджений: {error}") from error
     if not isinstance(data, dict):
         raise SaveFormatError("Файл збереження має містити JSON-об'єкт")
     return Game.from_dict(data)
@@ -60,7 +62,7 @@ def save_record(record: Record, path: str | Path = SCORES_FILE) -> None:
 def load_records(path: str | Path = SCORES_FILE) -> list[Record]:
     records: list[Record] = []
     try:
-        with open(path, "r", encoding="utf-8") as file:
+        with open(path, "r", encoding="utf-8", errors="replace") as file:
             for line in file:
                 parts = line.strip().split(";")
                 if len(parts) != 5:

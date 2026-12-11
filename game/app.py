@@ -74,7 +74,10 @@ class PlayState(State):
         if command == "FIRE":
             return self.fire(app)
         if command == "SAVE":
-            storage.save_game(self.game)
+            try:
+                storage.save_game(self.game)
+            except OSError as problem:
+                return f"[ПОМИЛКА] Не вдалося зберегти гру: {problem}"
             return "[ЗБЕРЕЖЕНО] Гру записано у savegame.json"
         if command == "QUIT":
             self.game.surrender()

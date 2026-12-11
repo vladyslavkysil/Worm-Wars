@@ -213,10 +213,12 @@ class Game:
             raw_index = data.get("level_index")
             level_index = None if raw_index is None else int(raw_index)
             field = Field.from_rows(rows)
-            worms = [
-                Worm(int(pid), int(info["x"]), int(info["y"]), int(info["hp"]))
-                for pid, info in data["players"].items()
-            ]
+            worms: list[Worm] = []
+            for pid, info in data["players"].items():
+                hp = int(info["hp"])
+                if not 1 <= hp <= Worm.MAX_HP:
+                    raise SaveFormatError(f"У гравця {pid} неможливе HP: {hp}")
+                worms.append(Worm(int(pid), int(info["x"]), int(info["y"]), hp))
             game = cls(field, worms, str(data["level_name"]), level_index, turn)
         except (KeyError, TypeError, ValueError, AttributeError) as error:
             raise SaveFormatError(f"Пошкоджене збереження: {error}") from error
@@ -224,6 +226,8 @@ class Game:
         for worm in game.worms.values():
             if not field.is_passable(worm.x, worm.y):
                 raise SaveFormatError(f"{worm.name} не на своєму місці")
+        if game.worms[1].position == game.worms[2].position:
+            raise SaveFormatError("Обидва черв'яки в одній клітинці")
         return game
 
     def __str__(self) -> str:
